@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,7 +11,9 @@
     body { margin: 0; min-height: 100vh; padding: 18px 12px 32px; background: var(--page); color: var(--text); font-family: Arial, sans-serif; transition: background .2s, color .2s; }
     body.light-theme { color-scheme: light; --page: #f3f4f6; --panel: #fff; --text: #111827; --muted: #4b5563; --border: #cbd5e1; }
     .app { width: min(100%, 900px); margin: 0 auto; text-align: center; }
+    .title-row { position: relative; display: flex; align-items: center; justify-content: center; min-height: 52px; }
     h1 { margin: 4px 0 6px; color: var(--gold); font-size: 2.2rem; }
+    .settings-button { position: absolute; right: 0; top: 0; width: 46px; height: 46px; padding: 0; font-size: 24px; }
     .subtitle { margin-bottom: 20px; color: var(--muted); }
     .panel { padding: 16px; margin-bottom: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--panel); }
     .mode-row, .controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
@@ -36,8 +38,7 @@
     .score-card span { margin-top: 5px; color: var(--muted); font-size: 14px; }
     .score-card .shared-score { color: var(--gold); font-weight: bold; font-size: 13px; }
     #board { width: 100%; aspect-ratio: 1; display: grid; grid-template-columns: repeat(8, 1fr); overflow: hidden; border: 5px solid var(--border); border-radius: 5px; box-shadow: 0 12px 35px #0008; transition: transform .55s cubic-bezier(.2,.75,.25,1); transform-origin: center; }
-    #board.rotating { transform: rotate(180deg); }
-    #board.rotated { transform: rotate(180deg); }
+    #board.rotating, #board.rotated { transform: rotate(180deg); }
     #board:not(.rotating):not(.rotated) { transform: rotate(0deg); }
     .square { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 1; min-width: 0; padding: 0; border-radius: 0; cursor: pointer; user-select: none; font-size: clamp(24px, 7vw, 48px); }
     .square span { transition: transform .55s cubic-bezier(.2,.75,.25,1); }
@@ -62,188 +63,118 @@
 </head>
 <body>
   <main class="app">
-    <h1>♟ Smart Chess</h1>
-    <div class="subtitle">Spiele gegen den Bot oder mit einem Freund</div>
-    <section class="panel" id="setup" aria-label="Spieleinstellungen">
-      <h2>Spiel einstellen</h2>
-      <div class="mode-row">
-        <button class="mode-button active" id="botMode" type="button" aria-pressed="true">Gegen den Bot</button>
-        <button class="mode-button" id="friendsMode" type="button" aria-pressed="false">Mit einem Freund</button>
-      </div>
-      <div class="setting-row" id="difficultyWrap"><label for="difficulty">Schwierigkeit</label>
-        <select id="difficulty"><option value="0">Sehr leicht</option><option value="1">Leicht</option><option value="2">Anfänger</option><option value="3">Locker</option><option value="4" selected>Normal</option><option value="5">Fortgeschritten</option><option value="6">Schwer</option><option value="7">Sehr schwer</option><option value="8">Experte</option><option value="9">Großmeister</option></select>
-      </div>
-      <div class="setting-row" id="colorWrap"><label for="playerColor">Deine Farbe</label><select id="playerColor"><option value="w">Weiß</option><option value="b">Schwarz</option></select></div>
-      <div class="setting-row"><label for="themeChoice">Design</label><select id="themeChoice"><option value="dark">Dunkel</option><option value="light">Hell</option></select></div>
-      <p class="hint" id="timeRule">Du hast 15 Minuten. Der Bot hat unbegrenzt Zeit.</p>
-      <button id="startGame" type="button">Spiel starten</button>
+    <div class="title-row"><h1>♟ Smart Chess</h1><button class="settings-button" id="settingsToggle" type="button" aria-label="Settings" title="Settings">⚙</button></div>
+    <div class="subtitle" data-i18n="subtitle">Play against the bot or a friend</div>
+    <section class="panel" id="settingsPanel" aria-label="Settings" hidden>
+      <div class="setting-row"><label for="languageChoice" data-i18n="language">Language</label><select id="languageChoice"><option value="en" selected>English</option><option value="de">Deutsch</option></select></div>
     </section>
-    <section id="gameArea" class="hidden" aria-label="Schachpartie">
-      <div id="status" role="status" aria-live="polite">Dein Zug.</div>
+    <section class="panel" id="setup" aria-label="Game settings">
+      <h2 data-i18n="setupTitle">Set up your game</h2>
+      <div class="mode-row"><button class="mode-button active" id="botMode" type="button" aria-pressed="true" data-i18n="botMode">Play the Bot</button><button class="mode-button" id="friendsMode" type="button" aria-pressed="false" data-i18n="friendsMode">Play a Friend</button></div>
+      <div class="setting-row" id="difficultyWrap"><label for="difficulty" data-i18n="difficulty">Difficulty</label><select id="difficulty">
+        <option value="0">Very Easy — ~200 Elo</option><option value="1">Easy — ~400 Elo</option><option value="2">Beginner — ~600 Elo</option><option value="3">Casual — ~800 Elo</option><option value="4" selected>Normal — ~1000 Elo</option><option value="5">Intermediate — ~1200 Elo</option><option value="6">Hard — ~1400 Elo</option><option value="7">Very Hard — ~1600 Elo</option><option value="8">Expert — ~1800 Elo</option><option value="9">Grandmaster — ~2000 Elo</option>
+      </select></div>
+      <div class="setting-row" id="colorWrap"><label for="playerColor" data-i18n="yourColor">Your color</label><select id="playerColor"><option value="w" data-i18n="white">White</option><option value="b" data-i18n="black">Black</option></select></div>
+      <div class="setting-row"><label for="themeChoice" data-i18n="theme">Theme</label><select id="themeChoice"><option value="dark" data-i18n="dark">Dark</option><option value="light" data-i18n="light">Light</option></select></div>
+      <p class="hint" id="timeRule">You have 15 minutes. The bot has unlimited time.</p>
+      <button id="startGame" type="button" data-i18n="start">Start Game</button>
+    </section>
+    <section id="gameArea" class="hidden" aria-label="Chess game">
+      <div id="status" role="status" aria-live="polite">Your turn.</div>
       <div class="game-layout">
-        <div class="scores" id="leftScores" aria-label="Spieler links"><div class="score-card" id="blackCard"><b id="blackName">Schwarz</b><span id="blackClock">10:00</span><span class="shared-score" id="blackPoints">Punktestand: 0</span></div></div>
-        <div class="board-column"><div id="board" aria-label="Schachbrett"></div><div class="controls" style="margin-top:12px"><button id="exitGame" type="button">Zurück zum Menü</button><button id="backMove" type="button" aria-label="Einen Zug zurück">◀ Zurück</button><button id="forwardMove" type="button" aria-label="Einen Zug vorwärts">Vorwärts ▶</button></div></div>
-        <div class="scores" id="rightScores" aria-label="Spieler rechts"><div class="score-card active" id="whiteCard"><b id="whiteName">Weiß</b><span id="whiteClock">10:00</span><span class="shared-score" id="whitePoints">Punktestand: 0</span></div></div>
+        <div class="scores" id="leftScores" aria-label="Player on the left"><div class="score-card" id="blackCard"><b id="blackName">Black</b><span id="blackClock">10:00</span><span class="shared-score" id="blackPoints">Score: 0</span></div></div>
+        <div class="board-column"><div id="board" aria-label="Chessboard"></div><div class="controls" style="margin-top:12px"><button id="exitGame" type="button" data-i18n="backMenu">Back to Menu</button><button id="backMove" type="button" aria-label="Previous move" data-i18n="back">◀ Back</button><button id="forwardMove" type="button" aria-label="Next move" data-i18n="forward">Forward ▶</button></div></div>
+        <div class="scores" id="rightScores" aria-label="Player on the right"><div class="score-card active" id="whiteCard"><b id="whiteName">White</b><span id="whiteClock">10:00</span><span class="shared-score" id="whitePoints">Score: 0</span></div></div>
       </div>
-      <div class="hint">Wähle eine Figur und dann ein markiertes Feld. Im Freundemodus dreht sich das Brett nach jedem Zug.</div>
+      <div class="hint" id="gameHint">Select a piece, then a highlighted square. In friend mode, the board rotates after each move.</div>
     </section>
   </main>
   <script>
     (() => {
       const $ = id => document.getElementById(id);
+      const translations = {
+        en: { subtitle:'Play against the bot or a friend', setupTitle:'Set up your game', botMode:'Play the Bot', friendsMode:'Play a Friend', difficulty:'Difficulty', yourColor:'Your color', white:'White', black:'Black', theme:'Theme', dark:'Dark', light:'Light', start:'Start Game', backMenu:'Back to Menu', back:'◀ Back', forward:'Forward ▶', language:'Language', timeBot:'You have 15 minutes. The bot has unlimited time.', timeFriends:'Each player has 10 minutes.', selectPiece:'Select a piece, then a highlighted square. In friend mode, the board rotates after each move.', yourTurn:'Your turn.', botTurn:'The bot is thinking…', check:' is in check.', draw:'Draw.', mateWhite:'Checkmate — Black wins!', mateBlack:'Checkmate — White wins!', history:'Move view: ', historyTail:' moves. Use Forward to return to the current position.', outOfTime:' is out of time.', even:'Score: even', leads:' leads by ', point:' point', points:' points', botName:'Bot', you:'You' },
+        de: { subtitle:'Spiele gegen den Bot oder einen Freund', setupTitle:'Spiel einstellen', botMode:'Gegen den Bot', friendsMode:'Mit einem Freund', difficulty:'Schwierigkeit', yourColor:'Deine Farbe', white:'Weiß', black:'Schwarz', theme:'Design', dark:'Dunkel', light:'Hell', start:'Spiel starten', backMenu:'Zurück zum Menü', back:'◀ Zurück', forward:'Vorwärts ▶', language:'Sprache', timeBot:'Du hast 15 Minuten. Der Bot hat unbegrenzt Zeit.', timeFriends:'Beide Spieler haben jeweils 10 Minuten.', selectPiece:'Wähle eine Figur und dann ein markiertes Feld. Im Freundemodus dreht sich das Brett nach jedem Zug.', yourTurn:'Du bist am Zug.', botTurn:'Der Bot überlegt …', check:' steht im Schach.', draw:'Remis.', mateWhite:'Schachmatt — Schwarz gewinnt!', mateBlack:'Schachmatt — Weiß gewinnt!', history:'Zugansicht: ', historyTail:' Züge. Mit „Vorwärts“ zurück zur aktuellen Stellung.', outOfTime:' hat keine Zeit mehr.', even:'Punktestand: ausgeglichen', leads:' führt mit ', point:' Punkt', points:' Punkten', botName:'Bot', you:'Du' }
+      };
+      let language = 'en';
       const statusElement = $('status'), boardElement = $('board'), gameArea = $('gameArea'), setup = $('setup'), difficultyElement = $('difficulty');
-      const symbols = { w: { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' }, b: { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' } };
-      const values = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-      let game, mode = 'bot', playerColor = 'w', selectedSquare = null, legalTargets = [], thinking = false, started = false;
-      let whiteSeconds = 600, blackSeconds = 600, timerId, botTimer, moveRecords = [], viewIndex = 0, boardRotated = false, audioContext = null;
-
+      const symbols = { w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'}, b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'} };
+      const values = { p:1,n:3,b:3,r:5,q:9,k:0 };
+      let game, mode='bot', playerColor='w', selectedSquare=null, legalTargets=[], thinking=false, started=false;
+      let whiteSeconds=600, blackSeconds=600, timerId, botTimer, moveRecords=[], viewIndex=0, boardRotated=false, audioContext=null;
+      const tr = key => translations[language][key];
+      function applyLanguage() {
+        document.documentElement.lang = language;
+        document.querySelectorAll('[data-i18n]').forEach(el => { const key=el.dataset.i18n; if (translations[language][key]) el.textContent=tr(key); });
+        $('settingsToggle').setAttribute('aria-label', tr('language'));
+        $('settingsToggle').title = tr('language');
+        $('setup').setAttribute('aria-label', tr('setupTitle'));
+        $('gameArea').setAttribute('aria-label', language==='en'?'Chess game':'Schachpartie');
+        $('timeRule').textContent = mode==='bot' ? tr('timeBot') : tr('timeFriends');
+        if (game) renderBoard();
+      }
       function setMode(nextMode) {
-        mode = nextMode;
-        $('botMode').classList.toggle('active', mode === 'bot');
-        $('friendsMode').classList.toggle('active', mode === 'friends');
-        $('botMode').setAttribute('aria-pressed', String(mode === 'bot'));
-        $('friendsMode').setAttribute('aria-pressed', String(mode === 'friends'));
-        $('difficultyWrap').classList.toggle('hidden', mode !== 'bot');
-        $('colorWrap').classList.toggle('hidden', mode !== 'bot');
-        $('timeRule').textContent = mode === 'bot' ? 'Du hast 15 Minuten. Der Bot hat unbegrenzt Zeit.' : 'Beide Spieler haben jeweils 10 Minuten.';
+        mode=nextMode; $('botMode').classList.toggle('active',mode==='bot'); $('friendsMode').classList.toggle('active',mode==='friends');
+        $('botMode').setAttribute('aria-pressed',String(mode==='bot')); $('friendsMode').setAttribute('aria-pressed',String(mode==='friends'));
+        $('difficultyWrap').classList.toggle('hidden',mode!=='bot'); $('colorWrap').classList.toggle('hidden',mode!=='bot');
+        $('timeRule').textContent=mode==='bot'?tr('timeBot'):tr('timeFriends');
       }
       function startGame() {
-        if (typeof Chess !== 'function') { alert('Die Schachregeln konnten nicht geladen werden. Bitte prüfe deine Internetverbindung und lade die Seite neu.'); return; }
-        clearTimeout(botTimer); clearInterval(timerId);
-        mode = $('friendsMode').classList.contains('active') ? 'friends' : 'bot';
-        playerColor = $('playerColor').value;
-        document.body.classList.toggle('light-theme', $('themeChoice').value === 'light');
-        game = new Chess(); moveRecords = []; viewIndex = 0; selectedSquare = null; legalTargets = []; thinking = false; started = true; boardRotated = false;
-        boardElement.classList.remove('rotated', 'rotating');
-        whiteSeconds = mode === 'bot' ? (playerColor === 'w' ? 900 : 0) : 600;
-        blackSeconds = mode === 'bot' ? (playerColor === 'b' ? 900 : 0) : 600;
-        setup.classList.add('hidden'); gameArea.classList.remove('hidden'); arrangePlayerCards(); updateClockLabels(); renderBoard();
-        timerId = setInterval(tickClock, 1000);
-        if (mode === 'bot' && playerColor === 'b') scheduleBotMove();
+        if (typeof Chess!=='function') { alert(language==='en'?'Chess rules could not be loaded. Check your internet connection and reload the page.':'Die Schachregeln konnten nicht geladen werden. Bitte prüfe deine Internetverbindung und lade die Seite neu.'); return; }
+        clearTimeout(botTimer); clearInterval(timerId); mode=$('friendsMode').classList.contains('active')?'friends':'bot'; playerColor=$('playerColor').value;
+        document.body.classList.toggle('light-theme',$('themeChoice').value==='light'); game=new Chess(); moveRecords=[]; viewIndex=0; selectedSquare=null; legalTargets=[]; thinking=false; started=true; boardRotated=false;
+        boardElement.classList.remove('rotated','rotating'); whiteSeconds=mode==='bot'?(playerColor==='w'?900:0):600; blackSeconds=mode==='bot'?(playerColor==='b'?900:0):600;
+        setup.classList.add('hidden'); gameArea.classList.remove('hidden'); arrangePlayerCards(); updateClockLabels(); renderBoard(); timerId=setInterval(tickClock,1000);
+        if (mode==='bot'&&playerColor==='b') scheduleBotMove();
       }
       function arrangePlayerCards() {
-        const left = $('leftScores'), right = $('rightScores'), blackCard = $('blackCard'), whiteCard = $('whiteCard');
-        if (mode === 'friends') { $('blackName').textContent = 'Schwarz'; $('whiteName').textContent = 'Weiß'; left.replaceChildren(blackCard); right.replaceChildren(whiteCard); }
-        else { const botColor = playerColor === 'w' ? 'b' : 'w', humanCard = playerColor === 'w' ? whiteCard : blackCard, botCard = botColor === 'w' ? whiteCard : blackCard; $(playerColor === 'w' ? 'whiteName' : 'blackName').textContent = 'Du'; $(botColor === 'w' ? 'whiteName' : 'blackName').textContent = 'Bot'; left.replaceChildren(botCard); right.replaceChildren(humanCard); }
+        const left=$('leftScores'), right=$('rightScores'), blackCard=$('blackCard'), whiteCard=$('whiteCard');
+        if (mode==='friends') { $('blackName').textContent=tr('black'); $('whiteName').textContent=tr('white'); left.replaceChildren(blackCard); right.replaceChildren(whiteCard); }
+        else { const botColor=playerColor==='w'?'b':'w', humanCard=playerColor==='w'?whiteCard:blackCard, botCard=botColor==='w'?whiteCard:blackCard; $(playerColor==='w'?'whiteName':'blackName').textContent=tr('you'); $(botColor==='w'?'whiteName':'blackName').textContent=tr('botName'); left.replaceChildren(botCard); right.replaceChildren(humanCard); }
       }
       function getDisplayedGame() {
-        if (viewIndex === moveRecords.length) return game;
-        const preview = new Chess();
-        for (let i = 0; i < viewIndex; i++) { const move = moveRecords[i]; preview.move({ from: move.from, to: move.to, promotion: move.promotion || 'q' }); }
-        return preview;
+        if (viewIndex===moveRecords.length) return game;
+        const preview=new Chess(); for (let i=0;i<viewIndex;i++) { const move=moveRecords[i]; preview.move({from:move.from,to:move.to,promotion:move.promotion||'q'}); } return preview;
       }
       function renderBoard() {
         if (!game) return;
-        const shownGame = getDisplayedGame(); boardElement.replaceChildren(); const squares = shownGame.board();
-        for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
-          const name = 'abcdefgh'[col] + (8 - row), square = document.createElement('button');
-          square.type = 'button'; square.className = 'square ' + ((row + col) % 2 === 0 ? 'light' : 'dark'); square.setAttribute('aria-label', name);
-          square.disabled = viewIndex !== moveRecords.length;
-          if (selectedSquare === name) square.classList.add('selected'); if (legalTargets.includes(name) && viewIndex === moveRecords.length) square.classList.add('legal');
-          const piece = squares[row][col];
-          if (piece) { const element = document.createElement('span'); element.textContent = symbols[piece.color][piece.type]; element.className = piece.color === 'w' ? 'piece-white' : 'piece-black'; element.setAttribute('aria-hidden', 'true'); square.appendChild(element); }
-          square.addEventListener('click', () => handleSquareClick(name)); boardElement.appendChild(square);
+        const shownGame=getDisplayedGame(); boardElement.replaceChildren(); const squares=shownGame.board();
+        for (let row=0;row<8;row++) for (let col=0;col<8;col++) {
+          const name='abcdefgh'[col]+(8-row), square=document.createElement('button'); square.type='button'; square.className='square '+((row+col)%2===0?'light':'dark'); square.setAttribute('aria-label',name); square.disabled=viewIndex!==moveRecords.length;
+          if (selectedSquare===name) square.classList.add('selected'); if (legalTargets.includes(name)&&viewIndex===moveRecords.length) square.classList.add('legal');
+          const piece=squares[row][col]; if (piece) { const element=document.createElement('span'); element.textContent=symbols[piece.color][piece.type]; element.className=piece.color==='w'?'piece-white':'piece-black'; element.setAttribute('aria-hidden','true'); square.appendChild(element); }
+          square.addEventListener('click',()=>handleSquareClick(name)); boardElement.appendChild(square);
         }
-        updateStatus(shownGame); updateScores(shownGame); $('backMove').disabled = viewIndex <= 0; $('forwardMove').disabled = viewIndex >= moveRecords.length;
+        updateStatus(shownGame); updateScores(shownGame); $('backMove').disabled=viewIndex<=0; $('forwardMove').disabled=viewIndex>=moveRecords.length;
       }
-
       function playBoardTurnSound() {
-        try {
-          const Ctx = window.AudioContext || window.webkitAudioContext;
-          if (!Ctx) return;
-          audioContext = audioContext || new Ctx();
-          const now = audioContext.currentTime;
-          [320, 430].forEach((frequency, index) => {
-            const oscillator = audioContext.createOscillator();
-            const gain = audioContext.createGain();
-            const start = now + index * 0.08;
-            oscillator.type = 'sine'; oscillator.frequency.value = frequency;
-            gain.gain.setValueAtTime(0.0001, start);
-            gain.gain.exponentialRampToValueAtTime(0.08, start + 0.012);
-            gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.13);
-            oscillator.connect(gain); gain.connect(audioContext.destination);
-            oscillator.start(start); oscillator.stop(start + 0.14);
-          });
+        try { const Ctx=window.AudioContext||window.webkitAudioContext; if(!Ctx)return; audioContext=audioContext||new Ctx(); const now=audioContext.currentTime;
+          [320,430].forEach((frequency,index)=>{ const oscillator=audioContext.createOscillator(),gain=audioContext.createGain(),start=now+index*.08; oscillator.type='sine'; oscillator.frequency.value=frequency; gain.gain.setValueAtTime(.0001,start); gain.gain.exponentialRampToValueAtTime(.08,start+.012); gain.gain.exponentialRampToValueAtTime(.0001,start+.13); oscillator.connect(gain); gain.connect(audioContext.destination); oscillator.start(start); oscillator.stop(start+.14); });
         } catch (_) {}
       }
-
       function turnBoardForCurrentPlayer() {
-        if (mode !== 'friends') return;
-        boardRotated = game.turn() === 'b';
-        boardElement.classList.remove('rotated', 'rotating');
-        boardElement.offsetWidth;
-        boardElement.classList.toggle('rotated', boardRotated);
-        boardElement.classList.add('rotating');
-        playBoardTurnSound();
-        setTimeout(() => boardElement.classList.remove('rotating'), 560);
+        if(mode!=='friends')return; boardRotated=game.turn()==='b'; boardElement.classList.remove('rotated','rotating'); boardElement.offsetWidth; boardElement.classList.toggle('rotated',boardRotated); boardElement.classList.add('rotating'); playBoardTurnSound(); setTimeout(()=>boardElement.classList.remove('rotating'),560);
       }
-
       function handleSquareClick(square) {
-        if (!started || viewIndex !== moveRecords.length || thinking || game.game_over()) return;
-        if (mode === 'bot' && game.turn() !== playerColor) return;
-        const piece = game.get(square);
-        if (selectedSquare && legalTargets.includes(square)) {
-          const moved = game.move({ from: selectedSquare, to: square, promotion: 'q' }); selectedSquare = null; legalTargets = [];
-          if (moved) { recordMove(moved); playMoveSound(); renderBoard(); if (mode === 'friends') turnBoardForCurrentPlayer(); if (mode === 'bot' && !game.game_over()) scheduleBotMove(); }
-          return;
-        }
-        if (piece && piece.color === game.turn()) { selectedSquare = square; legalTargets = game.moves({ square, verbose: true }).map(move => move.to); }
-        else { selectedSquare = null; legalTargets = []; }
-        renderBoard();
+        if(!started||viewIndex!==moveRecords.length||thinking||game.game_over())return; if(mode==='bot'&&game.turn()!==playerColor)return; const piece=game.get(square);
+        if(selectedSquare&&legalTargets.includes(square)) { const moved=game.move({from:selectedSquare,to:square,promotion:'q'}); selectedSquare=null; legalTargets=[]; if(moved){recordMove(moved);playMoveSound();renderBoard();if(mode==='friends')turnBoardForCurrentPlayer();if(mode==='bot'&&!game.game_over())scheduleBotMove();}return; }
+        if(piece&&piece.color===game.turn()){selectedSquare=square;legalTargets=game.moves({square,verbose:true}).map(move=>move.to);}else{selectedSquare=null;legalTargets=[];} renderBoard();
       }
-      function recordMove(move) { moveRecords = moveRecords.slice(0, viewIndex); moveRecords.push({ from: move.from, to: move.to, promotion: move.promotion }); viewIndex = moveRecords.length; }
-      function scheduleBotMove() {
-        thinking = true; updateStatus(game);
-        botTimer = setTimeout(() => {
-          if (!started || mode !== 'bot' || game.game_over() || game.turn() === playerColor) { thinking = false; renderBoard(); return; }
-          const moves = game.moves({ verbose: true }); if (!moves.length) { thinking = false; renderBoard(); return; }
-          const difficulty = Number(difficultyElement.value);
-          const ranked = moves.map(move => { let score = Math.random() * (10 - difficulty) * 2; if (move.captured) score += values[move.captured] * (difficulty + 1); if (move.flags && move.flags.includes('p')) score += 1; return { move, score }; }).sort((a, b) => b.score - a.score);
-          const choices = ranked.slice(0, Math.max(1, 10 - difficulty)), selected = choices[Math.floor(Math.random() * choices.length)].move;
-          const moved = game.move({ from: selected.from, to: selected.to, promotion: 'q' }); if (moved) { recordMove(moved); playMoveSound(); }
-          thinking = false; renderBoard();
-        }, 1000);
-      }
-      function updateStatus(shownGame) {
-        if (viewIndex < moveRecords.length) statusElement.textContent = `Zugansicht: ${viewIndex} von ${moveRecords.length}. Mit „Vorwärts“ zurück zur aktuellen Stellung.`;
-        else if (shownGame.in_checkmate()) statusElement.textContent = shownGame.turn() === 'w' ? 'Schachmatt — Schwarz gewinnt!' : 'Schachmatt — Weiß gewinnt!';
-        else if (shownGame.in_stalemate() || shownGame.in_draw()) statusElement.textContent = 'Remis.';
-        else if (thinking) statusElement.textContent = 'Der Bot überlegt …';
-        else if (shownGame.in_check()) statusElement.textContent = (shownGame.turn() === 'w' ? 'Weiß' : 'Schwarz') + ' steht im Schach.';
-        else if (mode === 'bot') statusElement.textContent = shownGame.turn() === playerColor ? 'Du bist am Zug.' : 'Der Bot ist am Zug.';
-        else statusElement.textContent = shownGame.turn() === 'w' ? 'Weiß ist am Zug.' : 'Schwarz ist am Zug.';
-      }
-      function updateScores(shownGame) {
-        let white = 0, black = 0;
-        shownGame.history({ verbose: true }).forEach(move => { if (!move.captured) return; if (move.color === 'w') white += values[move.captured]; else black += values[move.captured]; });
-        const advantage = white - black, amount = Math.abs(advantage);
-        const text = advantage === 0 ? 'Punktestand: ausgeglichen' : (advantage > 0 ? 'Weiß' : 'Schwarz') + ' führt mit ' + amount + ' Punkt' + (amount === 1 ? '' : 'en');
-        $('whitePoints').textContent = text; $('blackPoints').textContent = text;
-        $('whiteCard').classList.toggle('active', shownGame.turn() === 'w' && !shownGame.game_over()); $('blackCard').classList.toggle('active', shownGame.turn() === 'b' && !shownGame.game_over());
-      }
-      function tickClock() {
-        if (!started || !game || game.game_over() || thinking || viewIndex !== moveRecords.length) return;
-        const activeColor = game.turn(); if (mode === 'bot' && activeColor !== playerColor) return;
-        if (activeColor === 'w') whiteSeconds = Math.max(0, whiteSeconds - 1); else blackSeconds = Math.max(0, blackSeconds - 1);
-        updateClockLabels();
-        if ((activeColor === 'w' ? whiteSeconds : blackSeconds) === 0) { clearInterval(timerId); statusElement.textContent = (activeColor === 'w' ? 'Weiß' : 'Schwarz') + ' hat keine Zeit mehr.'; }
-      }
-      function updateClockLabels() { $('whiteClock').textContent = mode === 'bot' && playerColor !== 'w' ? '∞' : formatTime(whiteSeconds); $('blackClock').textContent = mode === 'bot' && playerColor !== 'b' ? '∞' : formatTime(blackSeconds); }
-      function formatTime(seconds) { return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'); }
-      function playMoveSound() {
-        try {
-          const AudioContext = window.AudioContext || window.webkitAudioContext; if (!AudioContext) return;
-          audioContext = audioContext || new AudioContext();
-          const context = audioContext, oscillator = context.createOscillator(), gain = context.createGain();
-          oscillator.type = 'sine'; oscillator.frequency.value = 520; gain.gain.setValueAtTime(0.0001, context.currentTime); gain.gain.exponentialRampToValueAtTime(0.12, context.currentTime + 0.01); gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.12);
-          oscillator.connect(gain); gain.connect(context.destination); oscillator.start(); oscillator.stop(context.currentTime + 0.13); 
-        } catch (_) {}
-      }
-      function exitToMenu() { clearTimeout(botTimer); clearInterval(timerId); started = false; thinking = false; boardElement.classList.remove('rotated', 'rotating'); boardRotated = false; gameArea.classList.add('hidden'); setup.classList.remove('hidden'); }
-      function moveBack() { if (viewIndex > 0) { viewIndex--; selectedSquare = null; legalTargets = []; renderBoard(); } }
-      function moveForward() { if (viewIndex < moveRecords.length) { viewIndex++; selectedSquare = null; legalTargets = []; renderBoard(); } }
-      $('botMode').addEventListener('click', () => setMode('bot')); $('friendsMode').addEventListener('click', () => setMode('friends'));
-      $('startGame').addEventListener('click', startGame); $('exitGame').addEventListener('click', exitToMenu); $('backMove').addEventListener('click', moveBack); $('forwardMove').addEventListener('click', moveForward); setMode('bot');
+      function recordMove(move){moveRecords=moveRecords.slice(0,viewIndex);moveRecords.push({from:move.from,to:move.to,promotion:move.promotion});viewIndex=moveRecords.length;}
+      function scheduleBotMove(){thinking=true;updateStatus(game);botTimer=setTimeout(()=>{if(!started||mode!=='bot'||game.game_over()||game.turn()===playerColor){thinking=false;renderBoard();return;}const moves=game.moves({verbose:true});if(!moves.length){thinking=false;renderBoard();return;}const difficulty=Number(difficultyElement.value);const ranked=moves.map(move=>{let score=Math.random()*(10-difficulty)*2;if(move.captured)score+=values[move.captured]*(difficulty+1);if(move.flags&&move.flags.includes('p'))score+=1;return{move,score};}).sort((a,b)=>b.score-a.score);const choices=ranked.slice(0,Math.max(1,10-difficulty)),selected=choices[Math.floor(Math.random()*choices.length)].move;const moved=game.move({from:selected.from,to:selected.to,promotion:'q'});if(moved){recordMove(moved);playMoveSound();}thinking=false;renderBoard();},1000);}
+      function updateStatus(shownGame){if(viewIndex<moveRecords.length)statusElement.textContent=tr('history')+viewIndex+tr('historyTail');else if(shownGame.in_checkmate())statusElement.textContent=shownGame.turn()==='w'?tr('mateWhite'):tr('mateBlack');else if(shownGame.in_stalemate()||shownGame.in_draw())statusElement.textContent=tr('draw');else if(thinking)statusElement.textContent=tr('botTurn');else if(shownGame.in_check())statusElement.textContent=(shownGame.turn()==='w'?tr('white'):tr('black'))+tr('check');else if(mode==='bot')statusElement.textContent=shownGame.turn()===playerColor?tr('yourTurn'):tr('botTurn');else statusElement.textContent=(shownGame.turn()==='w'?tr('white'):tr('black'))+(language==='en'?' to move.':' ist am Zug.');}
+      function updateScores(shownGame){let white=0,black=0;shownGame.history({verbose:true}).forEach(move=>{if(!move.captured)return;if(move.color==='w')white+=values[move.captured];else black+=values[move.captured];});const advantage=white-black,amount=Math.abs(advantage);const text=advantage===0?tr('even'):(advantage>0?tr('white'):tr('black'))+tr('leads')+amount+(amount===1?tr('point'):tr('points'));$('whitePoints').textContent=text;$('blackPoints').textContent=text;$('whiteCard').classList.toggle('active',shownGame.turn()==='w'&&!shownGame.game_over());$('blackCard').classList.toggle('active',shownGame.turn()==='b'&&!shownGame.game_over());}
+      function tickClock(){if(!started||!game||game.game_over()||thinking||viewIndex!==moveRecords.length)return;const activeColor=game.turn();if(mode==='bot'&&activeColor!==playerColor)return;if(activeColor==='w')whiteSeconds=Math.max(0,whiteSeconds-1);else blackSeconds=Math.max(0,blackSeconds-1);updateClockLabels();if((activeColor==='w'?whiteSeconds:blackSeconds)===0){clearInterval(timerId);statusElement.textContent=(activeColor==='w'?tr('white'):tr('black'))+tr('outOfTime');}}
+      function updateClockLabels(){$('whiteClock').textContent=mode==='bot'&&playerColor!=='w'?'∞':formatTime(whiteSeconds);$('blackClock').textContent=mode==='bot'&&playerColor!=='b'?'∞':formatTime(blackSeconds);}
+      function formatTime(seconds){return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');}
+      function playMoveSound(){try{const AudioContext=window.AudioContext||window.webkitAudioContext;if(!AudioContext)return;audioContext=audioContext||new AudioContext();const context=audioContext,oscillator=context.createOscillator(),gain=context.createGain();oscillator.type='sine';oscillator.frequency.value=520;gain.gain.setValueAtTime(.0001,context.currentTime);gain.gain.exponentialRampToValueAtTime(.12,context.currentTime+.01);gain.gain.exponentialRampToValueAtTime(.0001,context.currentTime+.12);oscillator.connect(gain);gain.connect(context.destination);oscillator.start();oscillator.stop(context.currentTime+.13);}catch(_){}}
+      function exitToMenu(){clearTimeout(botTimer);clearInterval(timerId);started=false;thinking=false;boardElement.classList.remove('rotated','rotating');boardRotated=false;gameArea.classList.add('hidden');setup.classList.remove('hidden');}
+      function moveBack(){if(viewIndex>0){viewIndex--;selectedSquare=null;legalTargets=[];renderBoard();}}
+      function moveForward(){if(viewIndex<moveRecords.length){viewIndex++;selectedSquare=null;legalTargets=[];renderBoard();}}
+      $('botMode').addEventListener('click',()=>setMode('bot'));$('friendsMode').addEventListener('click',()=>setMode('friends'));$('startGame').addEventListener('click',startGame);$('exitGame').addEventListener('click',exitToMenu);$('backMove').addEventListener('click',moveBack);$('forwardMove').addEventListener('click',moveForward);
+      $('settingsToggle').addEventListener('click',()=>{const panel=$('settingsPanel');panel.hidden=!panel.hidden;});
+      $('languageChoice').addEventListener('change',event=>{language=event.target.value;applyLanguage();});
+      setMode('bot');applyLanguage();
     })();
   </script>
 </body>
