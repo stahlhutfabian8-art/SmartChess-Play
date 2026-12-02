@@ -31,9 +31,10 @@
     #startGame { width:100%; margin-top:18px; }
     .game-area { width:min(100%,560px); margin:0 auto; }
     .timer-row { display:flex; justify-content:center; gap:12px; margin:0 0 10px; }
-    .timer-card { flex:1; min-width:0; padding:9px 12px; border:1px solid var(--border); border-radius:10px; background:var(--panel); }
+    .timer-card { flex:1; min-width:0; padding:8px 12px; border:1px solid var(--border); border-radius:10px; background:var(--panel); }
     .timer-label { display:block; margin-bottom:3px; color:var(--muted); font-size:13px; }
     .timer-value { display:block; font-size:clamp(22px,6vw,30px); font-weight:800; font-variant-numeric:tabular-nums; }
+    .points-value { display:block; margin-top:2px; color:var(--gold); font-size:14px; font-weight:700; }
     #board { width:100%; aspect-ratio:1; display:grid; grid-template-columns:repeat(8,1fr); overflow:hidden; border:5px solid var(--border); border-radius:5px; box-shadow:0 12px 35px #0008; transition:transform .55s cubic-bezier(.2,.75,.25,1); transform-origin:center; }
     #board.rotating,#board.rotated { transform:rotate(180deg); }
     #board:not(.rotating):not(.rotated) { transform:rotate(0deg); }
@@ -54,7 +55,7 @@
 </head>
 <body>
   <main class="app">
-    <div class="title-row"><h1>♟ Smart Chess</h1><button class="settings-button" id="settingsToggle" type="button" aria-label="Settings" title="Settings">⚙</button></div>
+    <div class="title-row" id="titleRow"><h1>♟ Smart Chess</h1><button class="settings-button" id="settingsToggle" type="button" aria-label="Settings" title="Settings">⚙</button></div>
     <div class="subtitle" id="subtitle" data-i18n="subtitle">Play against the bot or a friend</div>
     <section class="panel" id="settingsPanel" aria-label="Settings" hidden>
       <div class="setting-row"><label for="languageChoice" data-i18n="language">Language</label><select id="languageChoice"><option value="en" selected>English</option><option value="de">Deutsch</option></select></div>
@@ -71,8 +72,8 @@
     </section>
     <section id="gameArea" class="game-area hidden" aria-label="Chess game">
       <div class="timer-row" id="timerRow">
-        <div class="timer-card hidden" id="whiteTimer"><span class="timer-label" data-i18n="white">White</span><span class="timer-value" id="whiteClock">10:00</span></div>
-        <div class="timer-card hidden" id="blackTimer"><span class="timer-label" data-i18n="black">Black</span><span class="timer-value" id="blackClock">10:00</span></div>
+        <div class="timer-card hidden" id="whiteTimer"><span class="timer-label" id="whiteName" data-i18n="white">White</span><span class="timer-value" id="whiteClock">10:00</span><span class="points-value" id="whitePoints">Points: 0</span></div>
+        <div class="timer-card hidden" id="blackTimer"><span class="timer-label" id="blackName" data-i18n="black">Black</span><span class="timer-value" id="blackClock">10:00</span><span class="points-value" id="blackPoints">Points: 0</span></div>
       </div>
       <div id="board" aria-label="Chessboard"></div>
       <div class="controls">
@@ -86,8 +87,8 @@
     (() => {
       const $ = id => document.getElementById(id);
       const translations = {
-        en:{subtitle:'Play against the bot or a friend',setupTitle:'Set up your game',botMode:'Play the Bot',friendsMode:'Play a Friend',difficulty:'Difficulty',yourColor:'Your color',white:'White',black:'Black',theme:'Theme',dark:'Dark',light:'Light',start:'Start Game',backMenu:'Back to Menu',back:'◀ Back',forward:'Forward ▶',language:'Language'},
-        de:{subtitle:'Spiele gegen den Bot oder einen Freund',setupTitle:'Spiel einstellen',botMode:'Gegen den Bot',friendsMode:'Mit einem Freund',difficulty:'Schwierigkeit',yourColor:'Deine Farbe',white:'Weiß',black:'Schwarz',theme:'Design',dark:'Dunkel',light:'Hell',start:'Spiel starten',backMenu:'Zurück zum Menü',back:'◀ Zurück',forward:'Weiter ▶',language:'Sprache'}
+        en:{subtitle:'Play against the bot or a friend',setupTitle:'Set up your game',botMode:'Play the Bot',friendsMode:'Play a Friend',difficulty:'Difficulty',yourColor:'Your color',white:'White',black:'Black',yourTime:'Your Time',theme:'Theme',dark:'Dark',light:'Light',start:'Start Game',backMenu:'Back to Menu',back:'◀ Back',forward:'Forward ▶',language:'Language',points:'Points: '},
+        de:{subtitle:'Spiele gegen den Bot oder einen Freund',setupTitle:'Spiel einstellen',botMode:'Gegen den Bot',friendsMode:'Mit einem Freund',difficulty:'Schwierigkeit',yourColor:'Deine Farbe',white:'Weiß',black:'Schwarz',yourTime:'Deine Zeit',theme:'Design',dark:'Dunkel',light:'Hell',start:'Spiel starten',backMenu:'Zurück zum Menü',back:'◀ Zurück',forward:'Weiter ▶',language:'Sprache',points:'Punkte: '}
       };
       let language='en', game, mode='bot', playerColor='w', selectedSquare=null, legalTargets=[], thinking=false, started=false;
       let whiteSeconds=900, blackSeconds=900, timerId, botTimer, moveRecords=[], viewIndex=0, audioContext=null;
@@ -99,6 +100,7 @@
         document.querySelectorAll('[data-i18n]').forEach(el=>{const key=el.dataset.i18n;if(translations[language][key])el.textContent=tr(key);});
         $('settingsToggle').setAttribute('aria-label',tr('language'));$('settingsToggle').title=tr('language');
         $('setup').setAttribute('aria-label',tr('setupTitle'));$('gameArea').setAttribute('aria-label',language==='en'?'Chess game':'Schachpartie');
+        if(game)updatePoints();
       }
       function setMode(next){mode=next;$('botMode').classList.toggle('active',mode==='bot');$('friendsMode').classList.toggle('active',mode==='friends');$('botMode').setAttribute('aria-pressed',String(mode==='bot'));$('friendsMode').setAttribute('aria-pressed',String(mode==='friends'));$('difficultyWrap').classList.toggle('hidden',mode!=='bot');$('colorWrap').classList.toggle('hidden',mode!=='bot');}
       function startGame(){
@@ -106,18 +108,24 @@
         clearTimeout(botTimer);clearInterval(timerId);mode=$('friendsMode').classList.contains('active')?'friends':'bot';playerColor=$('playerColor').value;
         document.body.classList.toggle('light-theme',$('themeChoice').value==='light');game=new Chess();moveRecords=[];viewIndex=0;selectedSquare=null;legalTargets=[];thinking=false;started=true;
         whiteSeconds=mode==='friends'?600:(playerColor==='w'?900:0);blackSeconds=mode==='friends'?600:(playerColor==='b'?900:0);
-        $('settingsToggle').classList.add('hidden');$('settingsPanel').hidden=true;$('subtitle').classList.add('hidden');$('setup').classList.add('hidden');$('gameArea').classList.remove('hidden');
-        updateTimerVisibility();updateClockLabels();renderBoard();timerId=setInterval(tickClock,1000);if(mode==='bot'&&playerColor==='b')scheduleBotMove();
+        $('titleRow').classList.add('hidden');$('subtitle').classList.add('hidden');$('settingsPanel').hidden=true;$('setup').classList.add('hidden');$('gameArea').classList.remove('hidden');
+        updateTimerVisibility();updateClockLabels();updatePoints();renderBoard();timerId=setInterval(tickClock,1000);if(mode==='bot'&&playerColor==='b')scheduleBotMove();
       }
       function updateTimerVisibility(){
         $('whiteTimer').classList.toggle('hidden',mode==='bot'&&playerColor!=='w');
         $('blackTimer').classList.toggle('hidden',mode==='bot'&&playerColor!=='b');
-        $('whiteTimer').querySelector('.timer-label').classList.toggle('hidden',mode==='bot');
-        $('blackTimer').querySelector('.timer-label').classList.toggle('hidden',mode==='bot');
+        $('whiteName').textContent=mode==='bot'?tr('yourTime'):tr('white');
+        $('blackName').textContent=mode==='bot'?tr('yourTime'):tr('black');
       }
       function updateClockLabels(){$('whiteClock').textContent=mode==='bot'&&playerColor!=='w'?'∞':formatTime(whiteSeconds);$('blackClock').textContent=mode==='bot'&&playerColor!=='b'?'∞':formatTime(blackSeconds);}
       function formatTime(seconds){return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');}
       function getDisplayedGame(){if(viewIndex===moveRecords.length)return game;const preview=new Chess();for(let i=0;i<viewIndex;i++){const move=moveRecords[i];preview.move({from:move.from,to:move.to,promotion:move.promotion||'q'});}return preview;}
+      function updatePoints(){
+        if(!game)return;let white=0,black=0;
+        getDisplayedGame().history({verbose:true}).forEach(move=>{if(!move.captured)return;if(move.color==='w')white+=values[move.captured];else black+=values[move.captured];});
+        if(mode==='bot'){const myPoints=playerColor==='w'?white:black;$('whitePoints').textContent=tr('points')+myPoints;$('blackPoints').textContent=tr('points')+'0';}
+        else{$('whitePoints').textContent=tr('points')+white;$('blackPoints').textContent=tr('points')+black;}
+      }
       function renderBoard(){
         if(!game)return;const shownGame=getDisplayedGame();$('board').replaceChildren();const squares=shownGame.board();
         for(let row=0;row<8;row++)for(let col=0;col<8;col++){
@@ -126,7 +134,7 @@
           const piece=squares[row][col];if(piece){const element=document.createElement('span');element.textContent=symbols[piece.color][piece.type];element.className=piece.color==='w'?'piece-white':'piece-black';element.setAttribute('aria-hidden','true');square.appendChild(element);}
           square.addEventListener('click',()=>handleSquareClick(name));$('board').appendChild(square);
         }
-        $('backMove').disabled=viewIndex<=0;$('forwardMove').disabled=viewIndex>=moveRecords.length;
+        updatePoints();$('backMove').disabled=viewIndex<=0;$('forwardMove').disabled=viewIndex>=moveRecords.length;
       }
       function playBoardTurnSound(){try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;audioContext=audioContext||new Ctx();const now=audioContext.currentTime;[320,430].forEach((frequency,index)=>{const oscillator=audioContext.createOscillator(),gain=audioContext.createGain(),start=now+index*.08;oscillator.type='sine';oscillator.frequency.value=frequency;gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.08,start+.012);gain.gain.exponentialRampToValueAtTime(.0001,start+.13);oscillator.connect(gain);gain.connect(audioContext.destination);oscillator.start(start);oscillator.stop(start+.14);});}catch(_){}}
       function rotateBoardForNextPlayer(){if(mode!=='friends')return;const board=$('board'),rotated=game.turn()==='b';board.classList.remove('rotated','rotating');board.offsetWidth;board.classList.toggle('rotated',rotated);board.classList.add('rotating');playBoardTurnSound();setTimeout(()=>board.classList.remove('rotating'),560);}
@@ -141,7 +149,7 @@
       function playMoveSound(){try{const AudioContext=window.AudioContext||window.webkitAudioContext;if(!AudioContext)return;audioContext=audioContext||new AudioContext();const context=audioContext,oscillator=context.createOscillator(),gain=context.createGain();oscillator.type='sine';oscillator.frequency.value=520;gain.gain.setValueAtTime(.0001,context.currentTime);gain.gain.exponentialRampToValueAtTime(.12,context.currentTime+.01);gain.gain.exponentialRampToValueAtTime(.0001,context.currentTime+.12);oscillator.connect(gain);gain.connect(context.destination);oscillator.start();oscillator.stop(context.currentTime+.13);}catch(_){}}
       function moveBack(){if(viewIndex>0){viewIndex--;selectedSquare=null;legalTargets=[];renderBoard();}}
       function moveForward(){if(viewIndex<moveRecords.length){viewIndex++;selectedSquare=null;legalTargets=[];renderBoard();}}
-      function exitToMenu(){clearTimeout(botTimer);clearInterval(timerId);started=false;thinking=false;$('board').classList.remove('rotated','rotating');$('gameArea').classList.add('hidden');$('setup').classList.remove('hidden');$('subtitle').classList.remove('hidden');$('settingsToggle').classList.remove('hidden');}
+      function exitToMenu(){clearTimeout(botTimer);clearInterval(timerId);started=false;thinking=false;$('board').classList.remove('rotated','rotating');$('gameArea').classList.add('hidden');$('setup').classList.remove('hidden');$('subtitle').classList.remove('hidden');$('titleRow').classList.remove('hidden');}
       $('botMode').addEventListener('click',()=>setMode('bot'));$('friendsMode').addEventListener('click',()=>setMode('friends'));$('startGame').addEventListener('click',startGame);$('exitGame').addEventListener('click',exitToMenu);$('backMove').addEventListener('click',moveBack);$('forwardMove').addEventListener('click',moveForward);
       $('settingsToggle').addEventListener('click',()=>{const panel=$('settingsPanel');panel.hidden=!panel.hidden;});
       $('languageChoice').addEventListener('change',event=>{language=event.target.value;applyLanguage();});
